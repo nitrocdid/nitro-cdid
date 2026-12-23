@@ -70,11 +70,13 @@ footer{border-top:1px solid #1b3044;padding:26px 0;color:var(--muted);font-size:
 </div></section>
 <section id="forum" class="section"><div class="section-title"><div><div class="kicker">Community board</div><h2>Forum Nitro</h2><p>Ruang berbagi tips, cerita, dan pertanyaan tentang CDID.</p></div></div>
 <div class="card" style="margin-bottom:16px" id="authPanel">
-<h3>Akun member Nitro</h3>
+<h3>Akun Nitro CDID</h3>
 <p class="muted" id="authStatus">Masuk atau daftar untuk ikut berdiskusi.</p>
+<div id="loggedInPanel" style="display:none"><p class="muted" id="loggedIdentity"></p><button class="btn" onclick="openNicknameEditor()">Atur nickname</button></div>
 <div class="columns">
 <input id="authEmail" type="email" class="field" placeholder="Email kamu" autocomplete="email">
 <input id="authPassword" type="password" class="field" placeholder="Password (minimal 6 karakter)" autocomplete="current-password">
+<input id="signupNickname" class="field" placeholder="Nickname (untuk pendaftaran baru)" maxlength="24" autocomplete="nickname">
 </div>
 <div class="actions" style="margin-top:10px">
 <button class="btn primary" onclick="signIn()">Masuk</button>
@@ -83,7 +85,7 @@ footer{border-top:1px solid #1b3044;padding:26px 0;color:var(--muted);font-size:
 </div>
 <p class="muted" style="font-size:11px;margin-bottom:0">Gunakan email milikmu sendiri. Jangan gunakan password Roblox atau bagikan kode OTP kepada siapa pun.</p>
 </div>
-<div class="card" style="margin-bottom:16px"><h3>Buat diskusi baru</h3><div class="columns"><input id="postName" class="field" placeholder="Nickname"><select id="postCategory" class="field"><option>Diskusi umum</option><option>Tips & trik</option><option>Kendaraan</option><option>Update game</option><option>Tanya jawab</option></select></div><textarea id="postText" class="field" rows="3" style="margin-top:10px" placeholder="Tulis topik diskusimu..."></textarea><button class="btn primary" style="margin-top:10px" onclick="addPost()">Publikasikan diskusi</button><p class="muted" style="font-size:11px">Forum online: kamu harus masuk terlebih dahulu agar bisa membuat diskusi. Postingan tersimpan di database Nitro CDID.</p></div><div id="posts"></div></section>
+<div class="card" style="margin-bottom:16px"><h3>Buat diskusi baru</h3><div class="columns"><select id="postCategory" class="field"><option>Diskusi umum</option><option>Tips & trik</option><option>Kendaraan</option><option>Update game</option><option>Tanya jawab</option></select></div><textarea id="postText" class="field" rows="3" style="margin-top:10px" placeholder="Tulis topik diskusimu..."></textarea><button class="btn primary" style="margin-top:10px" onclick="addPost()">Publikasikan diskusi</button><p class="muted" style="font-size:11px">Forum online: kamu harus masuk terlebih dahulu agar bisa membuat diskusi. Postingan tersimpan di database Nitro CDID.</p></div><div id="posts"></div></section>
 <section id="chat" class="section"><div class="section-title"><div><div class="kicker">Community lounge</div><h2>Chat Nitro</h2><p>Ruang obrolan komunitas Nitro CDID.</p></div></div>
 <div class="notice">Chat komunitas online. Login diperlukan untuk membaca dan mengirim pesan. Pesan akan terlihat oleh member lain.</div>
 <div class="card"><div class="chatbox" id="chatbox"><div class="bubble"><small>Nitro Bot</small>Selamat datang di Nitro CDID! Tetap ramah dan saling menghargai 👋</div></div><div class="compose"><input id="chatText" class="field" placeholder="Tulis pesan..." onkeydown="if(event.key==='Enter')sendChat()"><button class="btn primary" onclick="sendChat()">Kirim</button></div></div>
@@ -168,26 +170,50 @@ async function refreshAuth(){
   currentUser = user;
   const status = document.getElementById('authStatus');
   const out = document.getElementById('signOutButton');
+  const authFields = ['authEmail','authPassword','signupNickname'];
+  const logged = document.getElementById('loggedInPanel');
+  authFields.forEach(id => { const el=document.getElementById(id); if(el) el.style.display=currentUser?'none':''; });
+  document.querySelectorAll('#authPanel .actions .btn').forEach(btn=>{ if(btn.id!=='signOutButton') btn.style.display=currentUser?'none':''; });
   if (currentUser) {
-    status.textContent = 'Masuk sebagai ' + (currentUser.email || 'Member') + '. Memeriksa jabatan...';
-    out.style.display = 'inline-block';
-    document.getElementById('postName').value = currentUser.user_metadata?.username || (currentUser.email || 'Member').split('@')[0];
+    status.textContent = 'Kamu sudah login. Pilihan Masuk/Daftar disembunyikan.';
+    out.style.display = 'inline-block'; logged.style.display='block';
+    await loadProfile();
   } else {
     status.textContent = 'Belum masuk. Masuk atau daftar untuk ikut berdiskusi.';
-    out.style.display = 'none';
+    out.style.display = 'none'; logged.style.display='none';
   }
   await refreshRole();
+  if(currentUser) await loadProfile(); else currentProfile=null;
   if(document.getElementById('chat').classList.contains('active')) await loadChat();
 }
 async function signUp(){
-  const email = document.getElementById('authEmail').value.trim();
-  const password = document.getElementById('authPassword').value;
-  if (!email || password.length < 6) return toast('Isi email dan password minimal 6 karakter.');
-  const username = email.split('@')[0].slice(0,24);
-  const { error } = await supabaseClient.auth.signUp({ email, password, options: { data: { username } } });
-  if (error) return toast(error.message);
-  toast('Pendaftaran dikirim. Cek email jika verifikasi diminta.');
-  await refreshAuth();
+  const email=document.getElementById('authEmail').value.trim(), password=document.getElementById('authPassword').value, nickname=document.getElementById('signupNickname').value.trim();
+  if(!email || password.length<6 || !nickname) return toast('Isi email, password minimal 6 karakter, dan nickname.');
+  if(nickname.length<3 || nickname.length>24) return toast('Nickname harus 3–24 karakter.');
+  const {data:dupe,error:checkError}=await supabaseClient.from('profiles').select('id').ilike('nickname',nickname).limit(1);
+  if(checkError)return toast('Tidak bisa memeriksa nickname: '+checkError.message);
+  if(dupe?.length)return toast('Nickname sudah dipakai member lain. Pilih nickname lain.');
+  const {error}=await supabaseClient.auth.signUp({email,password,options:{data:{nickname}}});
+  if(error){const msg=error.message||'';return toast(/nickname/i.test(msg)?'Nickname sudah dipakai. Pilih nickname lain.':msg);}
+  toast('Pendaftaran dikirim. Cek email jika verifikasi diminta.'); await refreshAuth();
+}
+let currentProfile=null;
+async function loadProfile(){
+ if(!currentUser)return;
+ const {data,error}=await supabaseClient.from('profiles').select('id,username,nickname,nickname_changed_at').eq('id',currentUser.id).maybeSingle();
+ if(error){toast('Profil belum dapat dimuat: '+error.message);return;}
+ currentProfile=data;
+ const nick=data?.nickname || data?.username || 'Member';
+ const label=document.getElementById('loggedIdentity'); if(label)label.textContent='Login: '+(currentUser.email||'')+' · Nickname: '+nick;
+}
+async function openNicknameEditor(){
+ if(!currentUser)return toast('Login terlebih dahulu.');
+ const old=currentProfile?.nickname||'';
+ const next=prompt('Masukkan nickname baru (3–24 karakter):',old); if(next===null)return;
+ const nickname=next.trim(); if(nickname.length<3||nickname.length>24)return toast('Nickname harus 3–24 karakter.');
+ const {data,error}=await supabaseClient.rpc('set_my_nickname',{p_nickname:nickname});
+ if(error){let m=error.message||'Gagal mengubah nickname.';if(/already exists|duplicate|unique/i.test(m))m='Nickname sudah dipakai member lain. Silakan pilih yang berbeda.';if(/7 days|seven days|cooldown/i.test(m))m='Nickname hanya bisa diganti sekali setiap 7 hari.';return toast(m);}
+ await loadProfile(); await loadPosts(); toast('Nickname berhasil diperbarui.');
 }
 async function signIn(){
   const email = document.getElementById('authEmail').value.trim();
@@ -203,22 +229,21 @@ async function signOut(){
   await refreshAuth(); toast('Kamu sudah keluar.');
 }
 function renderPost(row){
-  const d = document.createElement('article');
-  d.className = 'card post';
-  const author = row.profiles?.username || 'Member Nitro';
-  const category = row.category || 'Diskusi umum';
-  d.innerHTML = '<div class="post-head"><div class="who"><div class="avatar">'+esc(author[0].toUpperCase())+'</div><div><b>'+esc(author)+'</b><br><small class="muted">'+new Date(row.created_at).toLocaleString('id-ID')+' · '+esc(category)+'</small></div></div><span class="pill">DISKUSI</span></div><p>'+esc(censor(row.content))+'</p>';
-  document.getElementById('posts').append(d);
+ const d=document.createElement('article'); d.className='card post';
+ const profile=row.profiles||{}; const nickname=profile.nickname||profile.username||'Member Nitro';
+ const accountName=profile.username||row.author_email_name||'Member'; const category=(row.content.match(/^\[([^\]]+)\]/)||[])[1]||'Diskusi umum';
+ const canDelete=currentUser && (row.user_id===currentUser.id || ['owner','admin'].includes(currentRole));
+ d.innerHTML='<div class="post-head"><div class="who"><div class="avatar">'+esc(nickname[0].toUpperCase())+'</div><div><b>'+esc(nickname)+'</b><br><small class="muted">Nama akun: '+esc(accountName)+' · '+new Date(row.created_at).toLocaleString('id-ID')+' · '+esc(category)+'</small></div></div><span class="pill">DISKUSI</span></div><p>'+esc(censor(row.content.replace(/^\[[^\]]+\]\s*/,'')))+'</p>';
+ if(canDelete){const b=document.createElement('button');b.className='btn';b.textContent='Hapus postingan';b.style.marginTop='8px';b.onclick=()=>deleteForumPost(row.id);d.append(b);}
+ document.getElementById('posts').append(d);
 }
+async function deleteForumPost(id){if(!confirm('Hapus postingan ini? Tindakan ini tidak bisa dibatalkan.'))return;const {error}=await supabaseClient.from('forum_posts').delete().eq('id',id);if(error)return toast('Tidak bisa menghapus: '+error.message);await loadPosts();toast('Postingan dihapus.');}
 async function loadPosts(){
-  const target = document.getElementById('posts');
-  if (!target) return;
-  target.innerHTML = '<p class="muted">Memuat diskusi...</p>';
-  const { data, error } = await supabaseClient.from('forum_posts').select('id,user_id,title,content,created_at').order('created_at', { ascending: false }).limit(50);
-  if (error) { target.innerHTML = '<p class="muted">Forum belum bisa dimuat: '+esc(error.message)+'</p>'; return; }
-  target.innerHTML = '';
-  data.forEach(renderPost);
-  if (!data.length) target.innerHTML = '<p class="muted">Belum ada diskusi. Jadilah yang pertama!</p>';
+ const target=document.getElementById('posts');if(!target)return;target.innerHTML='<p class="muted">Memuat diskusi...</p>';
+ const {data,error}=await supabaseClient.from('forum_posts').select('id,user_id,title,content,created_at,profiles!forum_posts_user_id_fkey(username,nickname)').order('created_at',{ascending:false}).limit(50);
+ if(error){target.innerHTML='<p class="muted">Forum belum bisa dimuat: '+esc(error.message)+'</p>';return;}
+ target.innerHTML='';(data||[]).forEach(row=>{row.author_email_name=(row.user_id===currentUser?.id?(currentUser.email||'Akun saya').split('@')[0]:'Member Nitro');renderPost(row);});
+ if(!data?.length)target.innerHTML='<p class="muted">Belum ada diskusi. Jadilah yang pertama!</p>';
 }
 async function addPost(){
   const p = document.getElementById('postText').value.trim();
@@ -246,9 +271,10 @@ async function loadChat(){
  if(chatChannel) supabaseClient.removeChannel(chatChannel);
  chatChannel=supabaseClient.channel('nitro-community-chat').on('postgres_changes',{event:'INSERT',schema:'public',table:'community_messages'},payload=>renderChatMessage(payload.new)).subscribe();
 }
-function renderChatMessage(row){const box=document.getElementById('chatbox');if(!box)return;if(box.querySelector('[data-message="'+row.id+'"]'))return;const d=document.createElement('div');d.className='bubble'+(row.user_id===currentUser?.id?' mine':'');d.dataset.message=row.id;const sm=document.createElement('small');sm.textContent=(row.sender_name||'Member')+' · '+new Date(row.created_at).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});d.append(sm,document.createTextNode(censor(row.content||'')));box.append(d);box.scrollTop=box.scrollHeight;}
+function renderChatMessage(row){const box=document.getElementById('chatbox');if(!box)return;if(box.querySelector('[data-message="'+row.id+'"]'))return;const d=document.createElement('div');d.className='bubble'+(row.user_id===currentUser?.id?' mine':'');d.dataset.message=row.id;const sm=document.createElement('small');sm.textContent=(row.sender_name||'Member')+' · '+new Date(row.created_at).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});d.append(sm,document.createTextNode(censor(row.content||'')));if(currentUser&&(row.user_id===currentUser.id||['owner','admin'].includes(currentRole))){const del=document.createElement('button');del.className='btn';del.textContent='Hapus';del.style.marginLeft='8px';del.onclick=()=>deleteCommunityMessage(row.id);d.append(del);}box.append(d);box.scrollTop=box.scrollHeight;}
+async function deleteCommunityMessage(id){if(!confirm('Hapus pesan ini?'))return;const {error}=await supabaseClient.from('community_messages').delete().eq('id',id);if(error)return toast('Gagal menghapus pesan: '+error.message);const el=document.querySelector('[data-message="'+id+'"]');if(el)el.remove();toast('Pesan dihapus.');}
 let lastChatSentAt=0;
-async function sendChat(){const input=document.getElementById('chatText'),p=input.value.trim();if(!p)return;if(!currentUser)return toast('Login dulu untuk mengirim chat.');if(p.length>1000)return toast('Pesan maksimal 1.000 karakter.');if(Date.now()-lastChatSentAt<2500)return toast('Tunggu sebentar sebelum mengirim pesan lagi.');const name=(currentUser.user_metadata?.username||(currentUser.email||'Member').split('@')[0]).slice(0,40);const {error}=await supabaseClient.from('community_messages').insert({user_id:currentUser.id,sender_name:name,content:p});if(error)return toast('Chat gagal dikirim: '+error.message);lastChatSentAt=Date.now();input.value='';}
+async function sendChat(){const input=document.getElementById('chatText'),p=input.value.trim();if(!p)return;if(!currentUser)return toast('Login dulu untuk mengirim chat.');if(p.length>1000)return toast('Pesan maksimal 1.000 karakter.');if(Date.now()-lastChatSentAt<2500)return toast('Tunggu sebentar sebelum mengirim pesan lagi.');const name=(currentProfile?.nickname||currentProfile?.username||(currentUser.email||'Member').split('@')[0]).slice(0,40);const {error}=await supabaseClient.from('community_messages').insert({user_id:currentUser.id,sender_name:name,content:p});if(error)return toast('Chat gagal dikirim: '+error.message);lastChatSentAt=Date.now();input.value='';}
 
 // Manajemen Admin — seluruh perubahan role dilakukan melalui fungsi SQL owner-only.
 async function loadTeam(){
