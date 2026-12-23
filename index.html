@@ -107,6 +107,28 @@ footer{border-top:1px solid #1b3044;padding:26px 0;color:var(--muted);font-size:
 const SUPABASE_URL = "https://mytgbpexqnnngunxjgjz.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_R5Q0aMxUm-fo28Y_rhDoew_fbaZ8Fa6";
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+async function restorePasswordRecoverySession(){
+  try {
+    const hash = new URLSearchParams(window.location.hash.slice(1));
+    const query = new URLSearchParams(window.location.search);
+    let result = null;
+    if (query.get("code")) {
+      result = await supabaseClient.auth.exchangeCodeForSession(query.get("code"));
+    } else if (hash.get("access_token") && hash.get("refresh_token")) {
+      result = await supabaseClient.auth.setSession({
+        access_token: hash.get("access_token"),
+        refresh_token: hash.get("refresh_token")
+      });
+    }
+    if (result?.error) { toast("Link reset tidak valid atau sudah kedaluwarsa. Minta link reset baru."); return; }
+    if (result?.data?.session || hash.get("type")==="recovery") {
+      showAuthGate();
+      document.getElementById("gateLogin").style.display="none";
+      document.getElementById("gateSignup").style.display="none";
+      document.getElementById("gateReset").style.display="block";
+    }
+  } catch(e) { toast("Gagal membuka sesi reset. Minta link reset baru."); }
+}
 // Kontak resmi Nitro CDID — nomor admin sesuai instruksi Owner.
 const NITRO_ADMINS = [{name:'WhatsApp Admin 1',number:'6282335550103'},{name:'WhatsApp Admin 2',number:'6287758376001'}];
 window.NITRO_OWNER_WHATSAPP = 'https://wa.me/6282335550103';
@@ -274,6 +296,7 @@ async function addPost(){
 }
 let authRefreshQueued = false;
 supabaseClient.auth.onAuthStateChange((event) => { if(event==="PASSWORD_RECOVERY"){showAuthGate();document.getElementById("gateLogin").style.display="none";document.getElementById("gateSignup").style.display="none";document.getElementById("gateReset").style.display="block";} if (authRefreshQueued) return; authRefreshQueued = true; setTimeout(async()=>{authRefreshQueued=false; await refreshAuth();},0); });
+restorePasswordRecoverySession();
 refreshAuth();
 loadPosts();
 let chatChannel = null;
