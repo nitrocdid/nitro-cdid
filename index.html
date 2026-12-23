@@ -86,9 +86,9 @@ footer{border-top:1px solid #1b3044;padding:26px 0;color:var(--muted);font-size:
 <div class="notice">Chat ini masih demo di browser kamu. Chat lintas perangkat membutuhkan login dan database online. Kontak owner juga perlu diatur terlebih dahulu.</div>
 <div class="card"><div class="chatbox" id="chatbox"><div class="bubble"><small>Nitro Bot</small>Selamat datang di Nitro CDID! Tetap ramah dan saling menghargai 👋</div></div><div class="compose"><input id="chatName" class="field" placeholder="Nickname"><input id="chatText" class="field" placeholder="Tulis pesan..." onkeydown="if(event.key==='Enter')sendChat()"><button class="btn primary" onclick="sendChat()">Kirim</button></div></div>
 <div class="feature" style="margin-top:17px"><div class="kicker">Direct support</div><h3>Chat pribadi dengan owner</h3><p>Untuk bertanya, pembelian, atau kerja sama.</p><button class="btn primary" onclick="contactOwner()">Hubungi owner</button></div></section>
-<section id="admin" class="section"><div class="section-title"><div><div class="kicker">Management area</div><h2>Owner & Admin</h2><p>Rancangan panel pengelolaan Nitro CDID.</p></div></div>
-<div class="notice">Panel ini hanya simulasi tampilan, belum aman untuk publik. Jangan gunakan password demo sebagai keamanan nyata. Sistem role perlu autentikasi dan pemeriksaan izin di backend.</div>
-<div class="columns"><div class="card"><h3>Login demo</h3><input id="adminPass" type="password" class="field" placeholder="Password demo"><button class="btn primary" style="margin-top:10px" onclick="adminLogin()">Masuk panel</button><p id="adminStatus" class="muted">Owner memiliki akses penuh.</p></div><div class="card"><h3>Daftar tim</h3><div id="adminList"><div class="adminline"><b>Owner</b><span class="pill">OWNER</span></div></div><input id="newAdmin" class="field" style="margin-top:12px" placeholder="Nickname admin baru"><button class="btn" style="margin-top:10px" onclick="addAdmin()">Tambah admin demo</button></div></div></section>
+<section id="admin" class="section"><div class="section-title"><div><div class="kicker">Management area</div><h2>Owner & Admin</h2><p>Panel pengelolaan Nitro CDID.</p></div></div>
+<div class="notice">Status akun dibaca langsung dari tabel user_roles Supabase. Hanya akun yang sudah diberi jabatan oleh Owner melalui database yang akan dikenali sebagai Owner atau Admin.</div>
+<div class="card" id="rolePanel"><h3 id="roleHeading">Memeriksa akses...</h3><p id="roleDescription" class="muted">Silakan tunggu sebentar.</p><span id="roleBadge" class="pill">MEMERIKSA</span></div></section>
 </main><footer><div class="shell foot"><span>© <span id="year"></span> Nitro CDID. Built for the community.</span><span>Drive safe • Be respectful • Enjoy CDID</span></div></footer><div id="toast" class="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -100,22 +100,62 @@ const BAD=['anjing','bangsat','kontol','memek','goblok','tolol','brengsek','ngen
 function censor(s){let x=s;for(const w of BAD)x=x.replace(new RegExp(w,'gi'),m=>'•'.repeat(m.length));return x}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function toast(s){let t=document.getElementById('toast');t.textContent=s;t.style.display='block';setTimeout(()=>t.style.display='none',2200)}
-function show(id){if(id==='forum' && typeof loadPosts==='function') loadPosts();document.querySelectorAll('.section').forEach(s=>s.classList.toggle('active',s.id===id));document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===id));window.scrollTo({top:0,behavior:'smooth'})}
+function show(id){if(id==='forum' && typeof loadPosts==='function') loadPosts();if(id==='admin' && typeof refreshRole==='function') refreshRole();document.querySelectorAll('.section').forEach(s=>s.classList.toggle('active',s.id===id));document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===id));window.scrollTo({top:0,behavior:'smooth'})}
 document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>show(b.dataset.page));
 function filterProducts(){let q=document.getElementById('searchProduct').value.toLowerCase(),c=document.getElementById('category').value;document.querySelectorAll('.product').forEach(p=>p.style.display=((p.innerText.toLowerCase().includes(q))&&(c==='all'||p.dataset.category===c))?'':'none')}
+let currentRole = 'member';
+async function refreshRole(){
+  currentRole = 'member';
+  const heading = document.getElementById('roleHeading');
+  const description = document.getElementById('roleDescription');
+  const badge = document.getElementById('roleBadge');
+  if (!currentUser) {
+    if (heading) heading.textContent = 'Silakan login terlebih dahulu';
+    if (description) description.textContent = 'Masuk dengan akun Nitro CDID untuk memeriksa hak akses.';
+    if (badge) badge.textContent = 'BELUM LOGIN';
+    return;
+  }
+  const { data, error } = await supabaseClient
+    .from('user_roles').select('role').eq('user_id', currentUser.id).maybeSingle();
+  if (error) {
+    if (heading) heading.textContent = 'Gagal memeriksa jabatan akun';
+    if (description) description.textContent = 'Supabase mengembalikan pesan: ' + error.message;
+    if (badge) badge.textContent = 'ERROR';
+    return;
+  }
+  if (data && data.role) currentRole = data.role;
+  const label = currentRole === 'owner' ? 'Owner' : currentRole === 'admin' ? 'Admin' : 'Member';
+  const status = document.getElementById('authStatus');
+  if (status) status.textContent = 'Masuk sebagai ' + (currentUser.email || 'akun') + ' · ' + label + '.';
+  if (!heading) return;
+  if (currentRole === 'owner') {
+    heading.textContent = 'Selamat datang, Owner Nitro CDID 👑';
+    description.textContent = 'Akun ' + currentUser.email + ' sudah dikenali sebagai Owner.';
+    badge.textContent = 'OWNER';
+  } else if (currentRole === 'admin') {
+    heading.textContent = 'Selamat datang, Admin Nitro CDID';
+    description.textContent = 'Akun ini memiliki status Admin.';
+    badge.textContent = 'ADMIN';
+  } else {
+    heading.textContent = 'Panel ini khusus Owner dan Admin';
+    description.textContent = 'Akun yang sedang login terdeteksi sebagai Member. Pastikan kamu masuk dengan email Owner.';
+    badge.textContent = 'MEMBER';
+  }
+}
 async function refreshAuth(){
   const { data: { user } } = await supabaseClient.auth.getUser();
   currentUser = user || null;
   const status = document.getElementById('authStatus');
   const out = document.getElementById('signOutButton');
   if (currentUser) {
-    status.textContent = 'Masuk sebagai ' + (currentUser.email || 'Member') + '. Kamu bisa membuat diskusi.';
+    status.textContent = 'Masuk sebagai ' + (currentUser.email || 'Member') + '. Memeriksa jabatan...';
     out.style.display = 'inline-block';
     document.getElementById('postName').value = currentUser.user_metadata?.username || (currentUser.email || 'Member').split('@')[0];
   } else {
     status.textContent = 'Belum masuk. Masuk atau daftar untuk ikut berdiskusi.';
     out.style.display = 'none';
   }
+  await refreshRole();
 }
 async function signUp(){
   const email = document.getElementById('authEmail').value.trim();
@@ -174,8 +214,8 @@ supabaseClient.auth.onAuthStateChange(() => { refreshAuth(); });
 refreshAuth();
 loadPosts();
 function sendChat(){let n=document.getElementById('chatName').value.trim()||'Member',p=document.getElementById('chatText').value.trim();if(!p)return;let d=document.createElement('div');d.className='bubble mine';d.innerHTML='<small>'+esc(n)+'</small>'+esc(censor(p));document.getElementById('chatbox').append(d);document.getElementById('chatText').value='';document.getElementById('chatbox').scrollTop=99999}
-let admin=false;function adminLogin(){if(document.getElementById('adminPass').value==='nitro-demo'){admin=true;document.getElementById('adminStatus').textContent='Mode demo aktif — belum memiliki keamanan server.';toast('Panel demo dibuka.')}else toast('Password demo salah.')}
-function addAdmin(){if(!admin)return toast('Login demo dahulu.');let n=document.getElementById('newAdmin').value.trim();if(!n)return toast('Masukkan nickname admin.');let d=document.createElement('div');d.className='adminline';d.innerHTML='<b>'+esc(n)+'</b><span class="pill">ADMIN DEMO</span>';document.getElementById('adminList').append(d);document.getElementById('newAdmin').value='';toast('Admin demo ditambahkan.')}
+// Panel admin membaca role dari Supabase; tidak ada login atau penambahan admin demo di browser.
+
 function contactOwner(msg='Halo, saya ingin bertanya tentang Nitro CDID.'){const url=window.NITRO_OWNER_WHATSAPP||'';if(!url){toast('Kontak owner belum diatur.');return}window.open(url+(url.includes('?')?'&':'?')+'text='+encodeURIComponent(msg),'_blank','noopener')}
 document.getElementById('year').textContent=new Date().getFullYear();
 </script></body></html>
