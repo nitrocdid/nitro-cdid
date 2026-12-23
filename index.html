@@ -88,7 +88,14 @@ footer{border-top:1px solid #1b3044;padding:26px 0;color:var(--muted);font-size:
 <div class="feature" style="margin-top:17px"><div class="kicker">Direct support</div><h3>Chat pribadi dengan owner</h3><p>Untuk bertanya, pembelian, atau kerja sama.</p><button class="btn primary" onclick="contactOwner()">Hubungi owner</button></div></section>
 <section id="admin" class="section"><div class="section-title"><div><div class="kicker">Management area</div><h2>Owner & Admin</h2><p>Panel pengelolaan Nitro CDID.</p></div></div>
 <div class="notice">Status akun dibaca langsung dari tabel user_roles Supabase. Hanya akun yang sudah diberi jabatan oleh Owner melalui database yang akan dikenali sebagai Owner atau Admin.</div>
-<div class="card" id="rolePanel"><h3 id="roleHeading">Memeriksa akses...</h3><p id="roleDescription" class="muted">Silakan tunggu sebentar.</p><span id="roleBadge" class="pill">MEMERIKSA</span></div></section>
+<div class="card" id="rolePanel"><h3 id="roleHeading">Memeriksa akses...</h3><p id="roleDescription" class="muted">Silakan tunggu sebentar.</p><span id="roleBadge" class="pill">MEMERIKSA</span></div>
+<div class="card" id="teamManager" style="margin-top:16px;display:none">
+  <h3>Manajemen Admin</h3>
+  <p class="muted">Masukkan email akun yang sudah terdaftar di Nitro CDID untuk menjadikannya Admin.</p>
+  <div class="compose"><input id="adminEmail" class="field" type="email" placeholder="email-admin@gmail.com"><button class="btn primary" onclick="addAdminByEmail()">Jadikan Admin</button></div>
+  <p class="muted" id="teamStatus" style="font-size:12px;margin-top:10px">Daftar tim akan dimuat dari database.</p>
+  <div id="teamList" style="margin-top:12px"></div>
+</div></section>
 </main><footer><div class="shell foot"><span>© <span id="year"></span> Nitro CDID. Built for the community.</span><span>Drive safe • Be respectful • Enjoy CDID</span></div></footer><div id="toast" class="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -132,14 +139,18 @@ async function refreshRole(){
     heading.textContent = 'Selamat datang, Owner Nitro CDID 👑';
     description.textContent = 'Akun ' + currentUser.email + ' sudah dikenali sebagai Owner.';
     badge.textContent = 'OWNER';
+    document.getElementById('teamManager').style.display = 'block';
+    await loadTeam();
   } else if (currentRole === 'admin') {
     heading.textContent = 'Selamat datang, Admin Nitro CDID';
     description.textContent = 'Akun ini memiliki status Admin.';
     badge.textContent = 'ADMIN';
+    document.getElementById('teamManager').style.display = 'none';
   } else {
     heading.textContent = 'Panel ini khusus Owner dan Admin';
     description.textContent = 'Akun yang sedang login terdeteksi sebagai Member. Pastikan kamu masuk dengan email Owner.';
     badge.textContent = 'MEMBER';
+    document.getElementById('teamManager').style.display = 'none';
   }
 }
 async function refreshAuth(){
@@ -214,6 +225,61 @@ supabaseClient.auth.onAuthStateChange(() => { refreshAuth(); });
 refreshAuth();
 loadPosts();
 function sendChat(){let n=document.getElementById('chatName').value.trim()||'Member',p=document.getElementById('chatText').value.trim();if(!p)return;let d=document.createElement('div');d.className='bubble mine';d.innerHTML='<small>'+esc(n)+'</small>'+esc(censor(p));document.getElementById('chatbox').append(d);document.getElementById('chatText').value='';document.getElementById('chatbox').scrollTop=99999}
+
+// Manajemen Admin — seluruh perubahan role dilakukan melalui fungsi SQL owner-only.
+async function loadTeam(){
+  const status = document.getElementById('teamStatus');
+  const list = document.getElementById('teamList');
+  if (!list) return;
+  status.textContent = 'Memuat daftar tim...';
+  const { data, error } = await supabaseClient.rpc('owner_list_team');
+  if (error) {
+    status.textContent = 'Fungsi SQL belum dipasang: ' + error.message;
+    list.innerHTML = '';
+    return;
+  }
+  status.textContent = 'Daftar Owner dan Admin.';
+  list.innerHTML = '';
+  (data || []).forEach(member => {
+    const row = document.createElement('div');
+    row.className = 'adminline';
+    const name = document.createElement('b');
+    name.textContent = member.email || member.user_id;
+    const role = document.createElement('span');
+    role.className = 'pill';
+    role.textContent = String(member.role).toUpperCase();
+    row.append(name, role);
+    if (member.role === 'admin') {
+      const remove = document.createElement('button');
+      remove.className = 'btn';
+      remove.textContent = 'Hapus Admin';
+      remove.onclick = () => removeAdmin(member.user_id);
+      row.append(remove);
+    }
+    list.append(row);
+  });
+  if (!data || !data.length) list.textContent = 'Belum ada admin.';
+}
+async function addAdminByEmail(){
+  if (currentRole !== 'owner') return toast('Hanya Owner yang boleh mengelola Admin.');
+  const input = document.getElementById('adminEmail');
+  const email = input.value.trim();
+  if (!email) return toast('Masukkan email akun yang sudah terdaftar.');
+  const { error } = await supabaseClient.rpc('owner_set_admin', { p_email: email });
+  if (error) return toast('Gagal menambahkan Admin: ' + error.message);
+  input.value = '';
+  toast('Admin berhasil ditambahkan.');
+  await loadTeam();
+}
+async function removeAdmin(userId){
+  if (currentRole !== 'owner') return toast('Hanya Owner yang boleh mengelola Admin.');
+  if (!confirm('Yakin ingin menghapus jabatan Admin akun ini?')) return;
+  const { error } = await supabaseClient.rpc('owner_remove_admin', { p_user_id: userId });
+  if (error) return toast('Gagal menghapus Admin: ' + error.message);
+  toast('Jabatan Admin berhasil dihapus.');
+  await loadTeam();
+}
+
 // Panel admin membaca role dari Supabase; tidak ada login atau penambahan admin demo di browser.
 
 function contactOwner(msg='Halo, saya ingin bertanya tentang Nitro CDID.'){const url=window.NITRO_OWNER_WHATSAPP||'';if(!url){toast('Kontak owner belum diatur.');return}window.open(url+(url.includes('?')?'&':'?')+'text='+encodeURIComponent(msg),'_blank','noopener')}
