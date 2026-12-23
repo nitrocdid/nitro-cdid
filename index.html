@@ -41,9 +41,9 @@ footer{border-top:1px solid #1b3044;padding:26px 0;color:var(--muted);font-size:
 @media(max-width:520px){.shell{padding:0 15px}.grid,.feature-row{grid-template-columns:1fr}.hero h1{letter-spacing:-1.5px}.section-title{align-items:start;flex-direction:column}}
 </style></head>
 <body><div class="topline"></div>
-<header><div class="shell nav">
+<div id="authGate" style="display:none;position:fixed;inset:0;z-index:1000;background:radial-gradient(ellipse at 50% 20%,#123b5a,#080e18 65%);overflow:auto;padding:24px 15px"><div style="max-width:460px;margin:7vh auto"><div class="card" style="padding:24px"><div style="text-align:center"><img src="nitro-cdid-logo.webp" style="width:85px;height:85px;object-fit:contain" alt="Nitro CDID"><div class="kicker">Welcome to</div><h1>NITRO <span style="color:var(--blue)">CDID</span></h1><p class="muted">Daftar atau masuk untuk membuka website.</p></div><div style="display:flex;gap:8px;margin:18px 0"><button class="btn primary" id="gateLoginTab" onclick="setGateMode('login')" style="flex:1">Masuk</button><button class="btn" id="gateSignupTab" onclick="setGateMode('signup')" style="flex:1">Daftar</button></div><div id="gateLogin"><label>Email</label><input id="gateLoginEmail" class="field" type="email" autocomplete="email" placeholder="Email" style="margin:7px 0 12px"><label>Password</label><input id="gateLoginPassword" class="field" type="password" autocomplete="current-password" placeholder="Password" style="margin:7px 0 14px"><button class="btn primary" style="width:100%" onclick="gateSignIn()">Masuk ke Nitro CDID</button></div><div id="gateSignup" style="display:none"><label>Email</label><input id="gateSignupEmail" class="field" type="email" autocomplete="email" placeholder="Email" style="margin:7px 0 12px"><label>Password minimal 6 karakter</label><input id="gateSignupPassword" class="field" type="password" autocomplete="new-password" placeholder="Buat password" style="margin:7px 0 14px"><button class="btn primary" style="width:100%" onclick="gateSignUp()">Daftar akun</button></div><p class="muted" style="font-size:11px;text-align:center;margin-top:16px">Jangan pernah bagikan password atau OTP Roblox.</p></div></div></div><header><div class="shell nav">
 <a class="brand" href="#" onclick="show('home');return false"><img src="nitro-cdid-logo.webp" alt="Nitro CDID"><span>NITRO <span>CDID</span></span></a>
-<nav class="navlinks"><button class="active" data-page="home">Beranda</button><button data-page="store">Marketplace</button><button data-page="forum">Forum</button><button data-page="chat">Chat</button><button data-page="admin" id="adminNav" style="display:none">Panel Admin</button></nav>
+<nav class="navlinks"><button class="active" data-page="home">Beranda</button><button data-page="store">Marketplace</button><button data-page="forum">Forum</button><button data-page="chat">Chat</button><button data-page="settings">Pengaturan Akun</button><button data-page="admin" id="adminNav" style="display:none">Panel Admin</button></nav>
 <button class="btn primary" onclick="show('store')">Lihat katalog</button>
 </div></header>
 <main class="shell">
@@ -90,7 +90,7 @@ footer{border-top:1px solid #1b3044;padding:26px 0;color:var(--muted);font-size:
 <div class="notice">Chat komunitas online. Login diperlukan untuk membaca dan mengirim pesan. Pesan akan terlihat oleh member lain.</div>
 <div class="card"><div class="chatbox" id="chatbox"><div class="bubble"><small>Nitro Bot</small>Selamat datang di Nitro CDID! Tetap ramah dan saling menghargai 👋</div></div><div class="compose"><input id="chatText" class="field" placeholder="Tulis pesan..." onkeydown="if(event.key==='Enter')sendChat()"><button class="btn primary" onclick="sendChat()">Kirim</button></div></div>
 <div class="feature" id="supportFeature" style="margin-top:17px"><div class="kicker" id="supportKicker">Customer Service</div><h3 id="supportTitle">Butuh bantuan Customer Service/Admin?</h3><p>Untuk pertanyaan produk, akun, atau kerja sama.</p><button class="btn primary" id="supportButton" onclick="contactOwner()">Hubungi Customer Service/Admin</button></div></section>
-<section id="admin" class="section"><div class="section-title"><div><div class="kicker">Management area</div><h2>Owner & Admin</h2><p>Panel pengelolaan Nitro CDID.</p></div></div>
+<section id="settings" class="section"><div class="section-title"><div><div class="kicker">Account</div><h2>Pengaturan Akun</h2><p>Kelola informasi akun Nitro CDID.</p></div></div><div class="card" style="max-width:650px"><h3>Informasi akun</h3><p class="muted" id="settingsEmail">Email: -</p><p class="muted" id="settingsRole">Status: Member</p><label for="settingsNickname">Nickname</label><input id="settingsNickname" class="field" maxlength="24" placeholder="Nickname 3–24 karakter" style="margin:7px 0 10px"><p class="muted" style="font-size:12px">Nickname harus unik. Perubahan maksimal sekali setiap 7 hari.</p><button class="btn primary" onclick="saveSettingsNickname()">Simpan nickname</button> <button class="btn" onclick="signOut()">Keluar</button></div></section><section id="admin" class="section"><div class="section-title"><div><div class="kicker">Management area</div><h2>Owner & Admin</h2><p>Panel pengelolaan Nitro CDID.</p></div></div>
 <div class="notice">Status akun dibaca langsung dari tabel user_roles Supabase. Hanya akun yang sudah diberi jabatan oleh Owner melalui database yang akan dikenali sebagai Owner atau Admin.</div>
 <div class="card" id="rolePanel"><h3 id="roleHeading">Memeriksa akses...</h3><p id="roleDescription" class="muted">Silakan tunggu sebentar.</p><span id="roleBadge" class="pill">MEMERIKSA</span></div>
 <div class="card" id="teamManager" style="margin-top:16px;display:none">
@@ -115,7 +115,7 @@ const BAD=['anjing','bangsat','kontol','memek','goblok','tolol','brengsek','ngen
 function censor(s){let x=s;for(const w of BAD)x=x.replace(new RegExp(w,'gi'),m=>'•'.repeat(m.length));return x}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function toast(s){let t=document.getElementById('toast');t.textContent=s;t.style.display='block';setTimeout(()=>t.style.display='none',2200)}
-function show(id){if(id==='forum' && typeof loadPosts==='function') loadPosts();if(id==='chat' && typeof loadChat==='function') loadChat();if(id==='admin' && typeof refreshRole==='function') refreshRole();document.querySelectorAll('.section').forEach(s=>s.classList.toggle('active',s.id===id));document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===id));window.scrollTo({top:0,behavior:'smooth'})}
+function show(id){if(!currentUser && id!=="home")return showAuthGate();if(id==='forum' && typeof loadPosts==='function') loadPosts();if(id==='chat' && typeof loadChat==='function') loadChat();if(id==='admin' && typeof refreshRole==='function') refreshRole();document.querySelectorAll('.section').forEach(s=>s.classList.toggle('active',s.id===id));document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===id));window.scrollTo({top:0,behavior:'smooth'})}
 document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>show(b.dataset.page));
 function filterProducts(){let q=document.getElementById('searchProduct').value.toLowerCase(),c=document.getElementById('category').value;document.querySelectorAll('.product').forEach(p=>p.style.display=((p.innerText.toLowerCase().includes(q))&&(c==='all'||p.dataset.category===c))?'':'none')}
 let currentRole = 'member';
@@ -163,11 +163,17 @@ async function refreshRole(){
     document.getElementById('teamManager').style.display = 'none';
   }
 }
+function setGateMode(mode){document.getElementById("gateLogin").style.display=mode==="login"?"block":"none";document.getElementById("gateSignup").style.display=mode==="signup"?"block":"none";document.getElementById("gateLoginTab").className=mode==="login"?"btn primary":"btn";document.getElementById("gateSignupTab").className=mode==="signup"?"btn primary":"btn";}
+function showAuthGate(){document.getElementById("authGate").style.display="block";}
+function hideAuthGate(){document.getElementById("authGate").style.display="none";}
+async function gateSignIn(){const email=document.getElementById("gateLoginEmail").value.trim(),password=document.getElementById("gateLoginPassword").value;if(!email||!password)return toast("Isi email dan password.");const {error}=await supabaseClient.auth.signInWithPassword({email,password});if(error)return toast(error.message);await refreshAuth();toast("Berhasil masuk!");}
+async function gateSignUp(){const email=document.getElementById("gateSignupEmail").value.trim(),password=document.getElementById("gateSignupPassword").value;if(!email||password.length<6)return toast("Isi email dan password minimal 6 karakter.");const {error}=await supabaseClient.auth.signUp({email,password});if(error)return toast(error.message);toast("Pendaftaran dikirim. Cek email untuk verifikasi.");}
 async function refreshAuth(){
   const { data, error: userError } = await supabaseClient.auth.getUser();
   if (userError) { toast('Tidak dapat memeriksa sesi login. Periksa koneksi internet.'); }
   const user = data?.user || null;
   currentUser = user;
+  if(user)hideAuthGate();else showAuthGate();
   const status = document.getElementById('authStatus');
   const out = document.getElementById('signOutButton');
   const authFields = ['authEmail','authPassword','signupNickname'];
@@ -184,6 +190,8 @@ async function refreshAuth(){
   }
   await refreshRole();
   if(currentUser) await loadProfile(); else currentProfile=null;
+  const se=document.getElementById("settingsEmail");if(se)se.textContent="Email: "+(currentUser?.email||"-");
+  const sr=document.getElementById("settingsRole");if(sr)sr.textContent="Status: "+(currentRole==="owner"?"Owner":currentRole==="admin"?"Admin":"Member");
   if(document.getElementById('chat').classList.contains('active')) await loadChat();
 }
 async function signUp(){
@@ -205,6 +213,7 @@ async function loadProfile(){
  currentProfile=data;
  const nick=data?.nickname || data?.username || 'Member';
  const label=document.getElementById('loggedIdentity'); if(label)label.textContent='Login: '+(currentUser.email||'')+' · Nickname: '+nick;
+ const ni=document.getElementById('settingsNickname');if(ni)ni.value=data?.nickname||'';
 }
 async function openNicknameEditor(){
  if(!currentUser)return toast('Login terlebih dahulu.');
@@ -215,6 +224,7 @@ async function openNicknameEditor(){
  if(error){let m=error.message||'Gagal mengubah nickname.';if(/already exists|duplicate|unique/i.test(m))m='Nickname sudah dipakai member lain. Silakan pilih yang berbeda.';if(/7 days|seven days|cooldown/i.test(m))m='Nickname hanya bisa diganti sekali setiap 7 hari.';return toast(m);}
  await loadProfile(); await loadPosts(); toast('Nickname berhasil diperbarui.');
 }
+async function saveSettingsNickname(){if(!currentUser)return toast("Login terlebih dahulu.");const nickname=document.getElementById("settingsNickname").value.trim();if(nickname.length<3||nickname.length>24)return toast("Nickname harus 3–24 karakter.");const {error}=await supabaseClient.rpc("set_my_nickname",{p_nickname:nickname});if(error){let m=error.message||"Gagal menyimpan nickname.";if(/already exists|duplicate|unique/i.test(m))m="Nickname sudah dipakai.";if(/7 days|seven days|cooldown/i.test(m))m="Nickname hanya bisa diganti sekali setiap 7 hari.";return toast(m);}await loadProfile();await loadPosts();toast("Nickname berhasil disimpan.");}
 async function signIn(){
   const email = document.getElementById('authEmail').value.trim();
   const password = document.getElementById('authPassword').value;
@@ -226,7 +236,7 @@ async function signIn(){
 async function signOut(){
   const { error } = await supabaseClient.auth.signOut();
   if (error) return toast(error.message);
-  await refreshAuth(); toast('Kamu sudah keluar.');
+  await refreshAuth(); showAuthGate(); toast('Kamu sudah keluar.');
 }
 function renderPost(row){
  const d=document.createElement('article'); d.className='card post';
