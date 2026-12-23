@@ -115,7 +115,10 @@ const BAD=['anjing','bangsat','kontol','memek','goblok','tolol','brengsek','ngen
 function censor(s){let x=s;for(const w of BAD)x=x.replace(new RegExp(w,'gi'),m=>'•'.repeat(m.length));return x}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function toast(s){let t=document.getElementById('toast');t.textContent=s;t.style.display='block';setTimeout(()=>t.style.display='none',2200)}
-function show(id){if(!currentUser && id!=="home")return showAuthGate();if(id==='forum' && typeof loadPosts==='function') loadPosts();if(id==='chat' && typeof loadChat==='function') loadChat();if(id==='admin' && typeof refreshRole==='function') refreshRole();document.querySelectorAll('.section').forEach(s=>s.classList.toggle('active',s.id===id));document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===id));window.scrollTo({top:0,behavior:'smooth'})}
+let pendingLoginAction=null;
+function requireLogin(action){pendingLoginAction=action;setGateMode("login");showAuthGate();toast("Masuk atau daftar dulu untuk melanjutkan.");}
+function finishPendingLogin(){const action=pendingLoginAction;pendingLoginAction=null;hideAuthGate();if(action==="forum")show("forum");else if(action==="joki")openCategory("Jasa Joki");}
+function show(id){if(!currentUser && id==="forum")return requireLogin("forum");if(id==='forum' && typeof loadPosts==='function') loadPosts();if(id==='chat' && typeof loadChat==='function') loadChat();if(id==='admin' && typeof refreshRole==='function') refreshRole();document.querySelectorAll('.section').forEach(s=>s.classList.toggle('active',s.id===id));document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===id));window.scrollTo({top:0,behavior:'smooth'})}
 document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>show(b.dataset.page));
 function filterProducts(){let q=document.getElementById('searchProduct').value.toLowerCase(),c=document.getElementById('category').value;document.querySelectorAll('.product').forEach(p=>p.style.display=((p.innerText.toLowerCase().includes(q))&&(c==='all'||p.dataset.category===c))?'':'none')}
 let currentRole = 'member';
@@ -166,14 +169,14 @@ async function refreshRole(){
 function setGateMode(mode){document.getElementById("gateLogin").style.display=mode==="login"?"block":"none";document.getElementById("gateSignup").style.display=mode==="signup"?"block":"none";document.getElementById("gateLoginTab").className=mode==="login"?"btn primary":"btn";document.getElementById("gateSignupTab").className=mode==="signup"?"btn primary":"btn";}
 function showAuthGate(){document.getElementById("authGate").style.display="block";}
 function hideAuthGate(){document.getElementById("authGate").style.display="none";}
-async function gateSignIn(){const email=document.getElementById("gateLoginEmail").value.trim(),password=document.getElementById("gateLoginPassword").value;if(!email||!password)return toast("Isi email dan password.");const {error}=await supabaseClient.auth.signInWithPassword({email,password});if(error)return toast(error.message);await refreshAuth();toast("Berhasil masuk!");}
+async function gateSignIn(){const email=document.getElementById("gateLoginEmail").value.trim(),password=document.getElementById("gateLoginPassword").value;if(!email||!password)return toast("Isi email dan password.");const {error}=await supabaseClient.auth.signInWithPassword({email,password});if(error)return toast(error.message);await refreshAuth();finishPendingLogin();toast("Berhasil masuk!");}
 async function gateSignUp(){const email=document.getElementById("gateSignupEmail").value.trim(),password=document.getElementById("gateSignupPassword").value;if(!email||password.length<6)return toast("Isi email dan password minimal 6 karakter.");const {error}=await supabaseClient.auth.signUp({email,password});if(error)return toast(error.message);toast("Pendaftaran dikirim. Cek email untuk verifikasi.");}
 async function refreshAuth(){
   const { data, error: userError } = await supabaseClient.auth.getUser();
   if (userError) { toast('Tidak dapat memeriksa sesi login. Periksa koneksi internet.'); }
   const user = data?.user || null;
   currentUser = user;
-  if(user)hideAuthGate();else showAuthGate();
+  if(user && pendingLoginAction===null)hideAuthGate();
   const status = document.getElementById('authStatus');
   const out = document.getElementById('signOutButton');
   const authFields = ['authEmail','authPassword','signupNickname'];
@@ -352,6 +355,7 @@ const jokiPackages=[
 const jokiAdmins=NITRO_ADMINS;
 function comingSoon(cat){toast(cat+' — COMING SOON!');}
 function openCategory(cat){
+ if(cat==="Jasa Joki"&&!currentUser)return requireLogin("joki");
  const modal=document.getElementById('categoryModal'),list=document.getElementById('categoryChoices');
  document.getElementById('categoryModalTitle').textContent=cat==='Jasa Joki'?'Pricelist Joki Nitro CDID':'Pilihan '+cat;
  list.innerHTML='';
