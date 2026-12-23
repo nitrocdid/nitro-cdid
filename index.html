@@ -67,7 +67,21 @@ footer{border-top:1px solid #1b3044;padding:26px 0;color:var(--muted);font-size:
 <div class="card product" data-category="Jasa"><div class="product-art">⚙️</div><span class="pill">Jasa</span><h3>Jasa Joki CDID</h3><div class="price">Tanya harga</div><p>Konfirmasi ruang lingkup layanan, estimasi, dan syarat pengerjaan.</p><button class="btn primary" onclick="contactOwner('Halo, saya ingin bertanya tentang Jasa Joki CDID.')">Tanya owner</button></div>
 </div></section>
 <section id="forum" class="section"><div class="section-title"><div><div class="kicker">Community board</div><h2>Forum Nitro</h2><p>Ruang berbagi tips, cerita, dan pertanyaan tentang CDID.</p></div></div>
-<div class="card" style="margin-bottom:16px"><h3>Buat diskusi baru</h3><div class="columns"><input id="postName" class="field" placeholder="Nickname"><select id="postCategory" class="field"><option>Diskusi umum</option><option>Tips & trik</option><option>Kendaraan</option><option>Update game</option><option>Tanya jawab</option></select></div><textarea id="postText" class="field" rows="3" style="margin-top:10px" placeholder="Tulis topik diskusimu..."></textarea><button class="btn primary" style="margin-top:10px" onclick="addPost()">Publikasikan diskusi</button><p class="muted" style="font-size:11px">Demo lokal: postingan belum tersimpan ke server dan belum terlihat oleh member lain.</p></div><div id="posts"></div></section>
+<div class="card" style="margin-bottom:16px" id="authPanel">
+<h3>Akun member Nitro</h3>
+<p class="muted" id="authStatus">Masuk atau daftar untuk ikut berdiskusi.</p>
+<div class="columns">
+<input id="authEmail" type="email" class="field" placeholder="Email kamu" autocomplete="email">
+<input id="authPassword" type="password" class="field" placeholder="Password (minimal 6 karakter)" autocomplete="current-password">
+</div>
+<div class="actions" style="margin-top:10px">
+<button class="btn primary" onclick="signIn()">Masuk</button>
+<button class="btn" onclick="signUp()">Daftar akun</button>
+<button class="btn" id="signOutButton" onclick="signOut()" style="display:none">Keluar</button>
+</div>
+<p class="muted" style="font-size:11px;margin-bottom:0">Gunakan email milikmu sendiri. Jangan gunakan password Roblox atau bagikan kode OTP kepada siapa pun.</p>
+</div>
+<div class="card" style="margin-bottom:16px"><h3>Buat diskusi baru</h3><div class="columns"><input id="postName" class="field" placeholder="Nickname"><select id="postCategory" class="field"><option>Diskusi umum</option><option>Tips & trik</option><option>Kendaraan</option><option>Update game</option><option>Tanya jawab</option></select></div><textarea id="postText" class="field" rows="3" style="margin-top:10px" placeholder="Tulis topik diskusimu..."></textarea><button class="btn primary" style="margin-top:10px" onclick="addPost()">Publikasikan diskusi</button><p class="muted" style="font-size:11px">Forum online: kamu harus masuk terlebih dahulu agar bisa membuat diskusi. Postingan tersimpan di database Nitro CDID.</p></div><div id="posts"></div></section>
 <section id="chat" class="section"><div class="section-title"><div><div class="kicker">Community lounge</div><h2>Chat Nitro</h2><p>Contoh tampilan ruang obrolan komunitas.</p></div></div>
 <div class="notice">Chat ini masih demo di browser kamu. Chat lintas perangkat membutuhkan login dan database online. Kontak owner juga perlu diatur terlebih dahulu.</div>
 <div class="card"><div class="chatbox" id="chatbox"><div class="bubble"><small>Nitro Bot</small>Selamat datang di Nitro CDID! Tetap ramah dan saling menghargai 👋</div></div><div class="compose"><input id="chatName" class="field" placeholder="Nickname"><input id="chatText" class="field" placeholder="Tulis pesan..." onkeydown="if(event.key==='Enter')sendChat()"><button class="btn primary" onclick="sendChat()">Kirim</button></div></div>
@@ -76,15 +90,89 @@ footer{border-top:1px solid #1b3044;padding:26px 0;color:var(--muted);font-size:
 <div class="notice">Panel ini hanya simulasi tampilan, belum aman untuk publik. Jangan gunakan password demo sebagai keamanan nyata. Sistem role perlu autentikasi dan pemeriksaan izin di backend.</div>
 <div class="columns"><div class="card"><h3>Login demo</h3><input id="adminPass" type="password" class="field" placeholder="Password demo"><button class="btn primary" style="margin-top:10px" onclick="adminLogin()">Masuk panel</button><p id="adminStatus" class="muted">Owner memiliki akses penuh.</p></div><div class="card"><h3>Daftar tim</h3><div id="adminList"><div class="adminline"><b>Owner</b><span class="pill">OWNER</span></div></div><input id="newAdmin" class="field" style="margin-top:12px" placeholder="Nickname admin baru"><button class="btn" style="margin-top:10px" onclick="addAdmin()">Tambah admin demo</button></div></div></section>
 </main><footer><div class="shell foot"><span>© <span id="year"></span> Nitro CDID. Built for the community.</span><span>Drive safe • Be respectful • Enjoy CDID</span></div></footer><div id="toast" class="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const BAD=['anjing','bangsat','kontol','memek','goblok','tolol','brengsek','ngentot','asu','jancok','cok'];
+const SUPABASE_URL = "https://mytgbpexqnnngunxjgjz.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_R5Q0aMxUm-fo28Y_rhDoew_fbaZ8Fa6";
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+let currentUser = null;
+const BAD=['anjing','bangsat','kontol','memek','goblok','tolol','brengsek','ngentot','asu'];
 function censor(s){let x=s;for(const w of BAD)x=x.replace(new RegExp(w,'gi'),m=>'•'.repeat(m.length));return x}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function toast(s){let t=document.getElementById('toast');t.textContent=s;t.style.display='block';setTimeout(()=>t.style.display='none',2200)}
-function show(id){document.querySelectorAll('.section').forEach(s=>s.classList.toggle('active',s.id===id));document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===id));window.scrollTo({top:0,behavior:'smooth'})}
+function show(id){if(id==='forum' && typeof loadPosts==='function') loadPosts();document.querySelectorAll('.section').forEach(s=>s.classList.toggle('active',s.id===id));document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===id));window.scrollTo({top:0,behavior:'smooth'})}
 document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>show(b.dataset.page));
 function filterProducts(){let q=document.getElementById('searchProduct').value.toLowerCase(),c=document.getElementById('category').value;document.querySelectorAll('.product').forEach(p=>p.style.display=((p.innerText.toLowerCase().includes(q))&&(c==='all'||p.dataset.category===c))?'':'none')}
-function addPost(){let n=document.getElementById('postName').value.trim()||'Member',p=document.getElementById('postText').value.trim(),c=document.getElementById('postCategory').value;if(!p)return toast('Isi diskusi dulu.');let d=document.createElement('article');d.className='card post';d.innerHTML='<div class="post-head"><div class="who"><div class="avatar">'+esc(n[0].toUpperCase())+'</div><div><b>'+esc(n)+'</b><br><small class="muted">Baru saja · '+esc(c)+'</small></div></div><span class="pill">DISKUSI</span></div><p>'+esc(censor(p))+'</p>';document.getElementById('posts').prepend(d);document.getElementById('postText').value='';toast('Diskusi ditambahkan (demo lokal).')}
+async function refreshAuth(){
+  const { data: { user } } = await supabaseClient.auth.getUser();
+  currentUser = user || null;
+  const status = document.getElementById('authStatus');
+  const out = document.getElementById('signOutButton');
+  if (currentUser) {
+    status.textContent = 'Masuk sebagai ' + (currentUser.email || 'Member') + '. Kamu bisa membuat diskusi.';
+    out.style.display = 'inline-block';
+    document.getElementById('postName').value = currentUser.user_metadata?.username || (currentUser.email || 'Member').split('@')[0];
+  } else {
+    status.textContent = 'Belum masuk. Masuk atau daftar untuk ikut berdiskusi.';
+    out.style.display = 'none';
+  }
+}
+async function signUp(){
+  const email = document.getElementById('authEmail').value.trim();
+  const password = document.getElementById('authPassword').value;
+  if (!email || password.length < 6) return toast('Isi email dan password minimal 6 karakter.');
+  const username = email.split('@')[0].slice(0,24);
+  const { error } = await supabaseClient.auth.signUp({ email, password, options: { data: { username } } });
+  if (error) return toast(error.message);
+  toast('Pendaftaran dikirim. Cek email jika verifikasi diminta.');
+  await refreshAuth();
+}
+async function signIn(){
+  const email = document.getElementById('authEmail').value.trim();
+  const password = document.getElementById('authPassword').value;
+  if (!email || !password) return toast('Isi email dan password.');
+  const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+  if (error) return toast(error.message);
+  await refreshAuth(); await loadPosts(); toast('Berhasil masuk!');
+}
+async function signOut(){
+  const { error } = await supabaseClient.auth.signOut();
+  if (error) return toast(error.message);
+  await refreshAuth(); toast('Kamu sudah keluar.');
+}
+function renderPost(row){
+  const d = document.createElement('article');
+  d.className = 'card post';
+  const author = row.profiles?.username || 'Member Nitro';
+  const category = row.category || 'Diskusi umum';
+  d.innerHTML = '<div class="post-head"><div class="who"><div class="avatar">'+esc(author[0].toUpperCase())+'</div><div><b>'+esc(author)+'</b><br><small class="muted">'+new Date(row.created_at).toLocaleString('id-ID')+' · '+esc(category)+'</small></div></div><span class="pill">DISKUSI</span></div><p>'+esc(censor(row.content))+'</p>';
+  document.getElementById('posts').append(d);
+}
+async function loadPosts(){
+  const target = document.getElementById('posts');
+  if (!target) return;
+  target.innerHTML = '<p class="muted">Memuat diskusi...</p>';
+  const { data, error } = await supabaseClient.from('forum_posts').select('id,user_id,title,content,created_at').order('created_at', { ascending: false }).limit(50);
+  if (error) { target.innerHTML = '<p class="muted">Forum belum bisa dimuat: '+esc(error.message)+'</p>'; return; }
+  target.innerHTML = '';
+  data.forEach(renderPost);
+  if (!data.length) target.innerHTML = '<p class="muted">Belum ada diskusi. Jadilah yang pertama!</p>';
+}
+async function addPost(){
+  const p = document.getElementById('postText').value.trim();
+  const c = document.getElementById('postCategory').value;
+  if (!p) return toast('Isi diskusi dulu.');
+  if (!currentUser) return toast('Masuk atau daftar dulu untuk membuat diskusi.');
+  const { error } = await supabaseClient.from('forum_posts').insert({
+    user_id: currentUser.id, title: p.slice(0,80), content: '['+c+'] '+p
+  });
+  if (error) return toast('Gagal menyimpan: '+error.message);
+  document.getElementById('postText').value = '';
+  await loadPosts(); toast('Diskusi berhasil dipublikasikan!');
+}
+supabaseClient.auth.onAuthStateChange(() => { refreshAuth(); });
+refreshAuth();
+loadPosts();
 function sendChat(){let n=document.getElementById('chatName').value.trim()||'Member',p=document.getElementById('chatText').value.trim();if(!p)return;let d=document.createElement('div');d.className='bubble mine';d.innerHTML='<small>'+esc(n)+'</small>'+esc(censor(p));document.getElementById('chatbox').append(d);document.getElementById('chatText').value='';document.getElementById('chatbox').scrollTop=99999}
 let admin=false;function adminLogin(){if(document.getElementById('adminPass').value==='nitro-demo'){admin=true;document.getElementById('adminStatus').textContent='Mode demo aktif — belum memiliki keamanan server.';toast('Panel demo dibuka.')}else toast('Password demo salah.')}
 function addAdmin(){if(!admin)return toast('Login demo dahulu.');let n=document.getElementById('newAdmin').value.trim();if(!n)return toast('Masukkan nickname admin.');let d=document.createElement('div');d.className='adminline';d.innerHTML='<b>'+esc(n)+'</b><span class="pill">ADMIN DEMO</span>';document.getElementById('adminList').append(d);document.getElementById('newAdmin').value='';toast('Admin demo ditambahkan.')}
