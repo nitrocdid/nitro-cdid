@@ -41,7 +41,7 @@ footer{border-top:1px solid #1b3044;padding:26px 0;color:var(--muted);font-size:
 <body><div class="topline"></div>
 <header><div class="shell nav">
 <a class="brand" href="#" onclick="show('home');return false"><img src="nitro-cdid-logo.webp" alt="Nitro CDID"><span>NITRO <span>CDID</span></span></a>
-<nav class="navlinks"><button class="active" data-page="home">Beranda</button><button data-page="store">Marketplace</button><button data-page="forum">Forum</button><button data-page="chat">Chat</button><button data-page="admin">Panel Admin</button></nav>
+<nav class="navlinks"><button class="active" data-page="home">Beranda</button><button data-page="store">Marketplace</button><button data-page="forum">Forum</button><button data-page="chat">Chat</button><button data-page="admin" id="adminNav" style="display:none">Panel Admin</button></nav>
 <button class="btn primary" onclick="show('store')">Lihat katalog</button>
 </div></header>
 <main class="shell">
@@ -55,16 +55,16 @@ footer{border-top:1px solid #1b3044;padding:26px 0;color:var(--muted);font-size:
 <div class="card"><div class="product-art">🎟️</div><span class="pill">Gamepass</span><h3>Gamepass CDID</h3><p>Temukan informasi gamepass dan cara pemesanannya.</p><button class="btn" onclick="show('store')">Lihat kategori</button></div>
 <div class="card"><div class="product-art">⚙️</div><span class="pill">Layanan</span><h3>Jasa CDID</h3><p>Pelajari layanan yang ditawarkan dan ketentuan pengerjaannya.</p><button class="btn" onclick="show('store')">Lihat kategori</button></div>
 </div>
-<div class="feature-row"><div class="feature"><div class="kicker">Community</div><h3>Punya cerita tentang CDID?</h3><p>Bagikan pengalaman, tanya pemain lain, dan ikut diskusi.</p><button class="btn" onclick="show('forum')">Kunjungi forum</button></div><div class="feature"><div class="kicker">Need help?</div><h3>Butuh bantuan dari owner?</h3><p>Hubungi owner untuk bertanya tentang produk atau kerja sama.</p><button class="btn primary" onclick="contactOwner()">Hubungi owner</button></div></div>
+<div class="feature-row"><div class="feature"><div class="kicker">Community</div><h3>Punya cerita tentang CDID?</h3><p>Bagikan pengalaman, tanya pemain lain, dan ikut diskusi.</p><button class="btn" onclick="show('forum')">Kunjungi forum</button></div><div class="feature" id="helpFeature"><div class="kicker" id="helpKicker">Customer Service</div><h3 id="helpTitle">Butuh bantuan dari Customer Service/Admin?</h3><p id="helpDesc">Hubungi tim Nitro CDID untuk bantuan produk atau akun.</p><button class="btn primary" id="helpButton" onclick="contactOwner()">Hubungi Customer Service/Admin</button></div></div>
 </section>
 <section id="store" class="section">
 <div class="section-title"><div><div class="kicker">Nitro marketplace</div><h2>Marketplace CDID</h2><p>Katalog awal. Detail dan harga dapat diisi oleh owner.</p></div></div>
 <div class="notice">Informasi produk di bawah masih contoh. Jangan melakukan pembayaran sebelum detail, harga, dan ketentuan dikonfirmasi langsung kepada owner. Jangan pernah memberikan password atau OTP akun.</div>
 <div class="toolbar"><input id="searchProduct" class="field" placeholder="Cari produk atau layanan..." oninput="filterProducts()"><select id="category" class="field" style="max-width:210px" onchange="filterProducts()"><option value="all">Semua kategori</option><option value="Akun">Akun</option><option value="Gamepass">Gamepass</option><option value="Jasa">Jasa</option></select></div>
 <div class="grid" id="productGrid">
-<div class="card product" data-category="Akun"><div class="product-art">🚘</div><span class="pill">Akun</span><h3>Akun CDID</h3><div class="price">Tanya harga</div><p>Informasi akun dan detail penawaran dapat dikonfirmasi kepada owner.</p><button class="btn primary" onclick="contactOwner('Halo, saya ingin bertanya tentang Akun CDID.')">Tanya owner</button></div>
-<div class="card product" data-category="Gamepass"><div class="product-art">🎟️</div><span class="pill">Gamepass</span><h3>Gamepass CDID</h3><div class="price">Tanya harga</div><p>Tanyakan pilihan gamepass, ketersediaan, dan ketentuan pembelian.</p><button class="btn primary" onclick="contactOwner('Halo, saya ingin bertanya tentang Gamepass CDID.')">Tanya owner</button></div>
-<div class="card product" data-category="Jasa"><div class="product-art">⚙️</div><span class="pill">Jasa</span><h3>Jasa Joki CDID</h3><div class="price">Tanya harga</div><p>Konfirmasi ruang lingkup layanan, estimasi, dan syarat pengerjaan.</p><button class="btn primary" onclick="contactOwner('Halo, saya ingin bertanya tentang Jasa Joki CDID.')">Tanya owner</button></div>
+<div class="card product" data-category="Akun"><div class="product-art">🚘</div><span class="pill">Akun</span><h3>Akun CDID</h3><div class="price">Tanya harga</div><p>Informasi akun dan detail penawaran dapat dikonfirmasi kepada owner.</p><button class="btn primary" onclick="openCategory('Akun')">Pilih akun</button></div>
+<div class="card product" data-category="Gamepass"><div class="product-art">🎟️</div><span class="pill">Gamepass</span><h3>Gamepass CDID</h3><div class="price">Tanya harga</div><p>Tanyakan pilihan gamepass, ketersediaan, dan ketentuan pembelian.</p><button class="btn primary" onclick="openCategory('Gamepass')">Pilih gamepass</button></div>
+<div class="card product" data-category="Jasa"><div class="product-art">⚙️</div><span class="pill">Jasa</span><h3>Jasa Joki CDID</h3><div class="price">Tanya harga</div><p>Konfirmasi ruang lingkup layanan, estimasi, dan syarat pengerjaan.</p><button class="btn primary" onclick="openCategory('Jasa Joki')">Pilih jasa joki</button></div>
 </div></section>
 <section id="forum" class="section"><div class="section-title"><div><div class="kicker">Community board</div><h2>Forum Nitro</h2><p>Ruang berbagi tips, cerita, dan pertanyaan tentang CDID.</p></div></div>
 <div class="card" style="margin-bottom:16px" id="authPanel">
@@ -82,10 +82,10 @@ footer{border-top:1px solid #1b3044;padding:26px 0;color:var(--muted);font-size:
 <p class="muted" style="font-size:11px;margin-bottom:0">Gunakan email milikmu sendiri. Jangan gunakan password Roblox atau bagikan kode OTP kepada siapa pun.</p>
 </div>
 <div class="card" style="margin-bottom:16px"><h3>Buat diskusi baru</h3><div class="columns"><input id="postName" class="field" placeholder="Nickname"><select id="postCategory" class="field"><option>Diskusi umum</option><option>Tips & trik</option><option>Kendaraan</option><option>Update game</option><option>Tanya jawab</option></select></div><textarea id="postText" class="field" rows="3" style="margin-top:10px" placeholder="Tulis topik diskusimu..."></textarea><button class="btn primary" style="margin-top:10px" onclick="addPost()">Publikasikan diskusi</button><p class="muted" style="font-size:11px">Forum online: kamu harus masuk terlebih dahulu agar bisa membuat diskusi. Postingan tersimpan di database Nitro CDID.</p></div><div id="posts"></div></section>
-<section id="chat" class="section"><div class="section-title"><div><div class="kicker">Community lounge</div><h2>Chat Nitro</h2><p>Contoh tampilan ruang obrolan komunitas.</p></div></div>
-<div class="notice">Chat ini masih demo di browser kamu. Chat lintas perangkat membutuhkan login dan database online. Kontak owner juga perlu diatur terlebih dahulu.</div>
-<div class="card"><div class="chatbox" id="chatbox"><div class="bubble"><small>Nitro Bot</small>Selamat datang di Nitro CDID! Tetap ramah dan saling menghargai 👋</div></div><div class="compose"><input id="chatName" class="field" placeholder="Nickname"><input id="chatText" class="field" placeholder="Tulis pesan..." onkeydown="if(event.key==='Enter')sendChat()"><button class="btn primary" onclick="sendChat()">Kirim</button></div></div>
-<div class="feature" style="margin-top:17px"><div class="kicker">Direct support</div><h3>Chat pribadi dengan owner</h3><p>Untuk bertanya, pembelian, atau kerja sama.</p><button class="btn primary" onclick="contactOwner()">Hubungi owner</button></div></section>
+<section id="chat" class="section"><div class="section-title"><div><div class="kicker">Community lounge</div><h2>Chat Nitro</h2><p>Ruang obrolan komunitas Nitro CDID.</p></div></div>
+<div class="notice">Chat komunitas online. Login diperlukan untuk membaca dan mengirim pesan. Pesan akan terlihat oleh member lain.</div>
+<div class="card"><div class="chatbox" id="chatbox"><div class="bubble"><small>Nitro Bot</small>Selamat datang di Nitro CDID! Tetap ramah dan saling menghargai 👋</div></div><div class="compose"><input id="chatText" class="field" placeholder="Tulis pesan..." onkeydown="if(event.key==='Enter')sendChat()"><button class="btn primary" onclick="sendChat()">Kirim</button></div></div>
+<div class="feature" id="supportFeature" style="margin-top:17px"><div class="kicker" id="supportKicker">Customer Service</div><h3 id="supportTitle">Butuh bantuan Customer Service/Admin?</h3><p>Untuk pertanyaan produk, akun, atau kerja sama.</p><button class="btn primary" id="supportButton" onclick="contactOwner()">Hubungi Customer Service/Admin</button></div></section>
 <section id="admin" class="section"><div class="section-title"><div><div class="kicker">Management area</div><h2>Owner & Admin</h2><p>Panel pengelolaan Nitro CDID.</p></div></div>
 <div class="notice">Status akun dibaca langsung dari tabel user_roles Supabase. Hanya akun yang sudah diberi jabatan oleh Owner melalui database yang akan dikenali sebagai Owner atau Admin.</div>
 <div class="card" id="rolePanel"><h3 id="roleHeading">Memeriksa akses...</h3><p id="roleDescription" class="muted">Silakan tunggu sebentar.</p><span id="roleBadge" class="pill">MEMERIKSA</span></div>
@@ -96,7 +96,8 @@ footer{border-top:1px solid #1b3044;padding:26px 0;color:var(--muted);font-size:
   <p class="muted" id="teamStatus" style="font-size:12px;margin-top:10px">Daftar tim akan dimuat dari database.</p>
   <div id="teamList" style="margin-top:12px"></div>
 </div></section>
-</main><footer><div class="shell foot"><span>© <span id="year"></span> Nitro CDID. Built for the community.</span><span>Drive safe • Be respectful • Enjoy CDID</span></div></footer><div id="toast" class="toast"></div>
+</main><div id="categoryModal" style="display:none;position:fixed;inset:0;background:#000b;z-index:60;place-items:center;padding:18px"><div class="card" style="width:min(560px,100%);max-height:85vh;overflow:auto"><div class="post-head"><h3 id="categoryModalTitle">Pilih kategori</h3><button class="btn" onclick="closeCategory()">Tutup</button></div><p class="muted">Pilih jenis yang kamu cari. Detail, harga, dan ketersediaan akan dikonfirmasi tim Nitro CDID.</p><div id="categoryChoices" class="grid" style="grid-template-columns:1fr 1fr"></div></div></div>
+<footer><div class="shell foot"><span>© <span id="year"></span> Nitro CDID. Built for the community.</span><span>Drive safe • Be respectful • Enjoy CDID</span></div></footer><div id="toast" class="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const SUPABASE_URL = "https://mytgbpexqnnngunxjgjz.supabase.co";
@@ -107,7 +108,7 @@ const BAD=['anjing','bangsat','kontol','memek','goblok','tolol','brengsek','ngen
 function censor(s){let x=s;for(const w of BAD)x=x.replace(new RegExp(w,'gi'),m=>'•'.repeat(m.length));return x}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function toast(s){let t=document.getElementById('toast');t.textContent=s;t.style.display='block';setTimeout(()=>t.style.display='none',2200)}
-function show(id){if(id==='forum' && typeof loadPosts==='function') loadPosts();if(id==='admin' && typeof refreshRole==='function') refreshRole();document.querySelectorAll('.section').forEach(s=>s.classList.toggle('active',s.id===id));document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===id));window.scrollTo({top:0,behavior:'smooth'})}
+function show(id){if(id==='forum' && typeof loadPosts==='function') loadPosts();if(id==='chat' && typeof loadChat==='function') loadChat();if(id==='admin' && typeof refreshRole==='function') refreshRole();document.querySelectorAll('.section').forEach(s=>s.classList.toggle('active',s.id===id));document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===id));window.scrollTo({top:0,behavior:'smooth'})}
 document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>show(b.dataset.page));
 function filterProducts(){let q=document.getElementById('searchProduct').value.toLowerCase(),c=document.getElementById('category').value;document.querySelectorAll('.product').forEach(p=>p.style.display=((p.innerText.toLowerCase().includes(q))&&(c==='all'||p.dataset.category===c))?'':'none')}
 let currentRole = 'member';
@@ -117,6 +118,7 @@ async function refreshRole(){
   const description = document.getElementById('roleDescription');
   const badge = document.getElementById('roleBadge');
   if (!currentUser) {
+    applyRoleVisibility();
     if (heading) heading.textContent = 'Silakan login terlebih dahulu';
     if (description) description.textContent = 'Masuk dengan akun Nitro CDID untuk memeriksa hak akses.';
     if (badge) badge.textContent = 'BELUM LOGIN';
@@ -131,6 +133,7 @@ async function refreshRole(){
     return;
   }
   if (data && data.role) currentRole = data.role;
+  applyRoleVisibility();
   const label = currentRole === 'owner' ? 'Owner' : currentRole === 'admin' ? 'Admin' : 'Member';
   const status = document.getElementById('authStatus');
   if (status) status.textContent = 'Masuk sebagai ' + (currentUser.email || 'akun') + ' · ' + label + '.';
@@ -167,6 +170,7 @@ async function refreshAuth(){
     out.style.display = 'none';
   }
   await refreshRole();
+  if(document.getElementById('chat').classList.contains('active')) await loadChat();
 }
 async function signUp(){
   const email = document.getElementById('authEmail').value.trim();
@@ -224,7 +228,18 @@ async function addPost(){
 supabaseClient.auth.onAuthStateChange(() => { refreshAuth(); });
 refreshAuth();
 loadPosts();
-function sendChat(){let n=document.getElementById('chatName').value.trim()||'Member',p=document.getElementById('chatText').value.trim();if(!p)return;let d=document.createElement('div');d.className='bubble mine';d.innerHTML='<small>'+esc(n)+'</small>'+esc(censor(p));document.getElementById('chatbox').append(d);document.getElementById('chatText').value='';document.getElementById('chatbox').scrollTop=99999}
+let chatChannel = null;
+async function loadChat(){
+ const box=document.getElementById('chatbox'); if(!box)return;
+ if(!currentUser){box.innerHTML='<p class="muted">Login sebagai Member untuk melihat chat komunitas.</p>';return;}
+ const {data,error}=await supabaseClient.from('community_messages').select('id,user_id,sender_name,content,created_at').order('created_at',{ascending:true}).limit(100);
+ if(error){box.innerHTML='<p class="muted">Chat belum siap. Jalankan SQL Chat Nitro terlebih dahulu. '+esc(error.message)+'</p>';return;}
+ box.innerHTML=''; (data||[]).forEach(renderChatMessage);
+ if(chatChannel) supabaseClient.removeChannel(chatChannel);
+ chatChannel=supabaseClient.channel('nitro-community-chat').on('postgres_changes',{event:'INSERT',schema:'public',table:'community_messages'},payload=>renderChatMessage(payload.new)).subscribe();
+}
+function renderChatMessage(row){const box=document.getElementById('chatbox');if(!box)return;if(box.querySelector('[data-message="'+row.id+'"]'))return;const d=document.createElement('div');d.className='bubble'+(row.user_id===currentUser?.id?' mine':'');d.dataset.message=row.id;const sm=document.createElement('small');sm.textContent=(row.sender_name||'Member')+' · '+new Date(row.created_at).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});d.append(sm,document.createTextNode(censor(row.content||'')));box.append(d);box.scrollTop=box.scrollHeight;}
+async function sendChat(){const input=document.getElementById('chatText'),p=input.value.trim();if(!p)return;if(!currentUser)return toast('Login dulu untuk mengirim chat.');const name=currentUser.user_metadata?.username||(currentUser.email||'Member').split('@')[0];const {error}=await supabaseClient.from('community_messages').insert({user_id:currentUser.id,sender_name:name,content:p.slice(0,1000)});if(error)return toast('Chat gagal dikirim: '+error.message);input.value='';}
 
 // Manajemen Admin — seluruh perubahan role dilakukan melalui fungsi SQL owner-only.
 async function loadTeam(){
@@ -279,6 +294,16 @@ async function removeAdmin(userId){
   toast('Jabatan Admin berhasil dihapus.');
   await loadTeam();
 }
+
+
+const categoryOptions={
+ 'Akun':['Akun pemula','Akun level tinggi','Akun koleksi kendaraan','Akun dengan item tertentu'],
+ 'Gamepass':['VIP','Gamepass uang/cash','Gamepass kendaraan','Gamepass lainnya'],
+ 'Jasa Joki':['Joki level','Joki cash','Joki misi','Joki lainnya']
+};
+function openCategory(cat){const modal=document.getElementById('categoryModal'),list=document.getElementById('categoryChoices');document.getElementById('categoryModalTitle').textContent='Pilihan '+cat;list.innerHTML='';(categoryOptions[cat]||[]).forEach(opt=>{const b=document.createElement('button');b.className='btn';b.textContent=opt;b.onclick=()=>{closeCategory();contactOwner('Halo, saya ingin bertanya tentang '+opt+' di Nitro CDID. Mohon info harga, ketersediaan, dan ketentuannya.');};list.append(b)});modal.style.display='grid';}
+function closeCategory(){document.getElementById('categoryModal').style.display='none'}
+function applyRoleVisibility(){const nav=document.getElementById('adminNav');if(nav)nav.style.display=(currentRole==='owner'||currentRole==='admin')?'inline-block':'none';const help=document.getElementById('helpFeature');const support=document.getElementById('supportFeature');if(currentRole==='owner'||currentRole==='admin'){if(help)help.style.display='none';if(support)support.style.display='none';}else{if(help)help.style.display='';if(support)support.style.display='';}}
 
 // Panel admin membaca role dari Supabase; tidak ada login atau penambahan admin demo di browser.
 
