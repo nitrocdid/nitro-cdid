@@ -106,7 +106,7 @@ footer{border-top:1px solid #1b3044;padding:26px 0;color:var(--muted);font-size:
 <script>
 const SUPABASE_URL = "https://mytgbpexqnnngunxjgjz.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_R5Q0aMxUm-fo28Y_rhDoew_fbaZ8Fa6";
-const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, { auth: { detectSessionInUrl: false, persistSession: true, autoRefreshToken: true } });
 async function restorePasswordRecoverySession(){
   try {
     const hash = new URLSearchParams(window.location.hash.slice(1));
