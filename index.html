@@ -112,22 +112,24 @@ async function restorePasswordRecoverySession(){
     const hash = new URLSearchParams(window.location.hash.slice(1));
     const query = new URLSearchParams(window.location.search);
     let result = null;
-    if (query.get("code")) {
+    if (query.get("token_hash")) {
+      result = await supabaseClient.auth.verifyOtp({ token_hash: query.get("token_hash"), type: "recovery" });
+    } else if (query.get("code")) {
       result = await supabaseClient.auth.exchangeCodeForSession(query.get("code"));
     } else if (hash.get("access_token") && hash.get("refresh_token")) {
-      result = await supabaseClient.auth.setSession({
-        access_token: hash.get("access_token"),
-        refresh_token: hash.get("refresh_token")
-      });
+      result = await supabaseClient.auth.setSession({ access_token: hash.get("access_token"), refresh_token: hash.get("refresh_token") });
     }
-    if (result?.error) { toast("Link reset tidak valid atau sudah kedaluwarsa. Minta link reset baru."); return; }
-    if (result?.data?.session || hash.get("type")==="recovery") {
-      showAuthGate();
-      document.getElementById("gateLogin").style.display="none";
-      document.getElementById("gateSignup").style.display="none";
-      document.getElementById("gateReset").style.display="block";
+    if (result?.error) { toast("Link reset tidak valid atau kedaluwarsa. Minta email reset baru."); return; }
+    const { data: sessionData, error: sessionError } = await supabaseClient.auth.getSession();
+    if (sessionError || !sessionData?.session) {
+      toast("Sesi reset tidak ditemukan. Minta email reset baru dan buka link terbarunya.");
+      return;
     }
-  } catch(e) { toast("Gagal membuka sesi reset. Minta link reset baru."); }
+    showAuthGate();
+    document.getElementById("gateLogin").style.display="none";
+    document.getElementById("gateSignup").style.display="none";
+    document.getElementById("gateReset").style.display="block";
+  } catch(e) { toast("Gagal membuka sesi reset. Minta email reset baru."); }
 }
 // Kontak resmi Nitro CDID — nomor admin sesuai instruksi Owner.
 const NITRO_ADMINS = [{name:'WhatsApp Admin 1',number:'6282335550103'},{name:'WhatsApp Admin 2',number:'6287758376001'}];
@@ -193,7 +195,7 @@ function showAuthGate(){document.getElementById("authGate").style.display="block
 function hideAuthGate(){document.getElementById("authGate").style.display="none";}
 async function gateSignIn(){const email=document.getElementById("gateLoginEmail").value.trim(),password=document.getElementById("gateLoginPassword").value;if(!email||!password)return toast("Isi email dan password.");const {error}=await supabaseClient.auth.signInWithPassword({email,password});if(error)return toast(error.message);await refreshAuth();finishPendingLogin();toast("Berhasil masuk!");}
 async function sendPasswordReset(){const email=document.getElementById("gateLoginEmail").value.trim();if(!email)return toast("Isi email akun Nitro CDID terlebih dahulu.");const {error}=await supabaseClient.auth.resetPasswordForEmail(email,{redirectTo:"https://nitrocdid.github.io/nitro-cdid/"});if(error)return toast("Gagal mengirim email reset: "+error.message);toast("Email reset password dikirim. Periksa Inbox atau Spam.");}
-async function saveNewPassword(){const password=document.getElementById("newPassword").value;if(password.length<6)return toast("Password minimal 6 karakter.");const {error}=await supabaseClient.auth.updateUser({password});if(error)return toast("Gagal mengganti password: "+error.message);document.getElementById("gateReset").style.display="none";document.getElementById("gateLogin").style.display="block";document.getElementById("newPassword").value="";await supabaseClient.auth.signOut();await refreshAuth();setGateMode("login");toast("Password berhasil diganti. Silakan login kembali.");}
+async function saveNewPassword(){const password=document.getElementById("newPassword").value;if(password.length<6)return toast("Password minimal 6 karakter.");const {data:sessionData}=await supabaseClient.auth.getSession();if(!sessionData?.session)return toast("Sesi reset tidak ditemukan. Minta link reset terbaru dari Gmail.");const {error}=await supabaseClient.auth.updateUser({password});if(error)return toast("Gagal mengganti password: "+error.message);document.getElementById("gateReset").style.display="none";document.getElementById("gateLogin").style.display="block";document.getElementById("newPassword").value="";await supabaseClient.auth.signOut();await refreshAuth();setGateMode("login");toast("Password berhasil diganti. Silakan login kembali.");}
 async function gateSignUp(){const email=document.getElementById("gateSignupEmail").value.trim(),password=document.getElementById("gateSignupPassword").value;if(!email||password.length<6)return toast("Isi email dan password minimal 6 karakter.");const {error}=await supabaseClient.auth.signUp({email,password});if(error)return toast(error.message);toast("Pendaftaran dikirim. Cek email untuk verifikasi.");}
 async function refreshAuth(){
   const { data, error: userError } = await supabaseClient.auth.getUser();
