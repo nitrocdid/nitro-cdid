@@ -77,7 +77,7 @@ footer{border-top:1px solid #1b3044;padding:26px 0;color:var(--muted);font-size:
 <div class="columns"><div class="card"><h3>Login demo</h3><input id="adminPass" type="password" class="field" placeholder="Password demo"><button class="btn primary" style="margin-top:10px" onclick="adminLogin()">Masuk panel</button><p id="adminStatus" class="muted">Owner memiliki akses penuh.</p></div><div class="card"><h3>Daftar tim</h3><div id="adminList"><div class="adminline"><b>Owner</b><span class="pill">OWNER</span></div></div><input id="newAdmin" class="field" style="margin-top:12px" placeholder="Nickname admin baru"><button class="btn" style="margin-top:10px" onclick="addAdmin()">Tambah admin demo</button></div></div></section>
 </main><footer><div class="shell foot"><span>© <span id="year"></span> Nitro CDID. Built for the community.</span><span>Drive safe • Be respectful • Enjoy CDID</span></div></footer><div id="toast" class="toast"></div>
 <script>
-const BAD=['anjing','bangsat','kontol','memek','goblok','tolol','brengsek','ngentot','asu'];
+const BAD=['anjing','bangsat','kontol','memek','goblok','tolol','brengsek','ngentot','asu','jancok','cok'];
 function censor(s){let x=s;for(const w of BAD)x=x.replace(new RegExp(w,'gi'),m=>'•'.repeat(m.length));return x}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function toast(s){let t=document.getElementById('toast');t.textContent=s;t.style.display='block';setTimeout(()=>t.style.display='none',2200)}
