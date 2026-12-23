@@ -62,9 +62,9 @@ footer{border-top:1px solid #1b3044;padding:26px 0;color:var(--muted);font-size:
 <div class="notice">Informasi produk di bawah masih contoh. Jangan melakukan pembayaran sebelum detail, harga, dan ketentuan dikonfirmasi langsung kepada owner. Jangan pernah memberikan password atau OTP akun.</div>
 <div class="toolbar"><input id="searchProduct" class="field" placeholder="Cari produk atau layanan..." oninput="filterProducts()"><select id="category" class="field" style="max-width:210px" onchange="filterProducts()"><option value="all">Semua kategori</option><option value="Akun">Akun</option><option value="Gamepass">Gamepass</option><option value="Jasa">Jasa</option></select></div>
 <div class="grid" id="productGrid">
-<div class="card product" data-category="Akun"><div class="product-art">🚘</div><span class="pill">Akun</span><h3>Akun CDID</h3><div class="price">Tanya harga</div><p>Informasi akun dan detail penawaran dapat dikonfirmasi kepada owner.</p><button class="btn primary" onclick="openCategory('Akun')">Pilih akun</button></div>
-<div class="card product" data-category="Gamepass"><div class="product-art">🎟️</div><span class="pill">Gamepass</span><h3>Gamepass CDID</h3><div class="price">Tanya harga</div><p>Tanyakan pilihan gamepass, ketersediaan, dan ketentuan pembelian.</p><button class="btn primary" onclick="openCategory('Gamepass')">Pilih gamepass</button></div>
-<div class="card product" data-category="Jasa"><div class="product-art">⚙️</div><span class="pill">Jasa</span><h3>Jasa Joki CDID</h3><div class="price">Tanya harga</div><p>Konfirmasi ruang lingkup layanan, estimasi, dan syarat pengerjaan.</p><button class="btn primary" onclick="openCategory('Jasa Joki')">Pilih jasa joki</button></div>
+<div class="card product" data-category="Akun"><div class="product-art">🚘</div><span class="pill">COMING SOON</span><h3>Akun CDID</h3><div class="price">Segera hadir</div><p>Kategori akun sedang dipersiapkan.</p><button class="btn" onclick="comingSoon('Akun')">Coming Soon</button></div>
+<div class="card product" data-category="Gamepass"><div class="product-art">🎟️</div><span class="pill">COMING SOON</span><h3>Gamepass CDID</h3><div class="price">Segera hadir</div><p>Kategori gamepass sedang dipersiapkan.</p><button class="btn" onclick="comingSoon('Gamepass')">Coming Soon</button></div>
+<div class="card product" data-category="Jasa"><div class="product-art">⚙️</div><span class="pill">JOKI AKTIF</span><h3>Jasa Joki CDID</h3><div class="price">Mulai Rp10.000</div><p>Pilih salah satu dari enam paket joki Nitro CDID.</p><button class="btn primary" onclick="openCategory('Jasa Joki')">Lihat pricelist Joki</button></div>
 </div></section>
 <section id="forum" class="section"><div class="section-title"><div><div class="kicker">Community board</div><h2>Forum Nitro</h2><p>Ruang berbagi tips, cerita, dan pertanyaan tentang CDID.</p></div></div>
 <div class="card" style="margin-bottom:16px" id="authPanel">
@@ -96,7 +96,7 @@ footer{border-top:1px solid #1b3044;padding:26px 0;color:var(--muted);font-size:
   <p class="muted" id="teamStatus" style="font-size:12px;margin-top:10px">Daftar tim akan dimuat dari database.</p>
   <div id="teamList" style="margin-top:12px"></div>
 </div></section>
-</main><div id="categoryModal" style="display:none;position:fixed;inset:0;background:#000b;z-index:60;place-items:center;padding:18px"><div class="card" style="width:min(560px,100%);max-height:85vh;overflow:auto"><div class="post-head"><h3 id="categoryModalTitle">Pilih kategori</h3><button class="btn" onclick="closeCategory()">Tutup</button></div><p class="muted">Pilih jenis yang kamu cari. Detail, harga, dan ketersediaan akan dikonfirmasi tim Nitro CDID.</p><div id="categoryChoices" class="grid" style="grid-template-columns:1fr 1fr"></div></div></div>
+</main><div id="categoryModal" style="display:none;position:fixed;inset:0;background:#000b;z-index:60;place-items:center;padding:18px"><div class="card" style="width:min(560px,100%);max-height:85vh;overflow:auto"><div class="post-head"><h3 id="categoryModalTitle">Pilih kategori</h3><button class="btn" onclick="closeCategory()">Tutup</button></div><p class="muted">Pilih paket Joki, lalu hubungi salah satu admin melalui WhatsApp untuk pemesanan dan pembayaran.</p><div id="categoryChoices" class="grid" style="grid-template-columns:1fr 1fr"></div></div></div>
 <footer><div class="shell foot"><span>© <span id="year"></span> Nitro CDID. Built for the community.</span><span>Drive safe • Be respectful • Enjoy CDID</span></div></footer><div id="toast" class="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -296,12 +296,35 @@ async function removeAdmin(userId){
 }
 
 
-const categoryOptions={
- 'Akun':['Akun pemula','Akun level tinggi','Akun koleksi kendaraan','Akun dengan item tertentu'],
- 'Gamepass':['VIP','Gamepass uang/cash','Gamepass kendaraan','Gamepass lainnya'],
- 'Jasa Joki':['Joki level','Joki cash','Joki misi','Joki lainnya']
-};
-function openCategory(cat){const modal=document.getElementById('categoryModal'),list=document.getElementById('categoryChoices');document.getElementById('categoryModalTitle').textContent='Pilihan '+cat;list.innerHTML='';(categoryOptions[cat]||[]).forEach(opt=>{const b=document.createElement('button');b.className='btn';b.textContent=opt;b.onclick=()=>{closeCategory();contactOwner('Halo, saya ingin bertanya tentang '+opt+' di Nitro CDID. Mohon info harga, ketersediaan, dan ketentuannya.');};list.append(b)});modal.style.display='grid';}
+const jokiPackages=[
+ {name:'5M',price:'Rp10.000'},
+ {name:'10M',price:'Rp20.000 + Bonus'},
+ {name:'15M',price:'Rp25.000'},
+ {name:'25M',price:'Rp30.000 + Bonus'},
+ {name:'45M',price:'Rp40.000'},
+ {name:'VIP',price:'Rp75.000 + Bonus'}
+];
+const jokiAdmins=[
+ {name:'WhatsApp Admin 1',number:'6282335550103'},
+ {name:'WhatsApp Admin 2',number:'6287758376001'}
+];
+function comingSoon(cat){toast(cat+' — COMING SOON!');}
+function openCategory(cat){
+ const modal=document.getElementById('categoryModal'),list=document.getElementById('categoryChoices');
+ document.getElementById('categoryModalTitle').textContent=cat==='Jasa Joki'?'Pricelist Joki Nitro CDID':'Pilihan '+cat;
+ list.innerHTML='';
+ if(cat==='Jasa Joki'){
+  list.style.gridTemplateColumns='1fr';
+  jokiPackages.forEach(pkg=>{
+   const card=document.createElement('div');card.className='card';card.style.padding='14px';
+   const title=document.createElement('h3');title.textContent=pkg.name+' — '+pkg.price;title.style.marginTop='0';card.append(title);
+   const row=document.createElement('div');row.style.display='flex';row.style.gap='8px';row.style.flexWrap='wrap';
+   jokiAdmins.forEach(admin=>{const a=document.createElement('a');a.className='btn primary';a.textContent=admin.name;a.href='https://wa.me/'+admin.number+'?text='+encodeURIComponent('Halo Admin Nitro CDID, saya ingin memesan Joki '+pkg.name+' dengan harga '+pkg.price+'. Mohon info proses pembayarannya.');a.target='_blank';a.rel='noopener noreferrer';a.style.flex='1';a.style.textAlign='center';row.append(a)});
+   card.append(row);list.append(card);
+  });
+ }else{list.style.gridTemplateColumns='1fr';const p=document.createElement('p');p.className='muted';p.textContent='COMING SOON';list.append(p);}
+ modal.style.display='grid';
+}
 function closeCategory(){document.getElementById('categoryModal').style.display='none'}
 function applyRoleVisibility(){const nav=document.getElementById('adminNav');if(nav)nav.style.display=(currentRole==='owner'||currentRole==='admin')?'inline-block':'none';const help=document.getElementById('helpFeature');const support=document.getElementById('supportFeature');if(currentRole==='owner'||currentRole==='admin'){if(help)help.style.display='none';if(support)support.style.display='none';}else{if(help)help.style.display='';if(support)support.style.display='';}}
 
