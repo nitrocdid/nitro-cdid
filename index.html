@@ -240,7 +240,7 @@ function renderPost(row){
 async function deleteForumPost(id){if(!confirm('Hapus postingan ini? Tindakan ini tidak bisa dibatalkan.'))return;const {error}=await supabaseClient.from('forum_posts').delete().eq('id',id);if(error)return toast('Tidak bisa menghapus: '+error.message);await loadPosts();toast('Postingan dihapus.');}
 async function loadPosts(){
  const target=document.getElementById('posts');if(!target)return;target.innerHTML='<p class="muted">Memuat diskusi...</p>';
- const {data,error}=await supabaseClient.from('forum_posts').select('id,user_id,title,content,created_at,profiles!forum_posts_user_id_fkey(username,nickname)').order('created_at',{ascending:false}).limit(50);
+ const {data,error}=await supabaseClient.from('forum_posts').select('id,user_id,title,content,created_at,profiles!forum_posts_user_id_profiles_fkey(username,nickname)').order('created_at',{ascending:false}).limit(50);
  if(error){target.innerHTML='<p class="muted">Forum belum bisa dimuat: '+esc(error.message)+'</p>';return;}
  target.innerHTML='';(data||[]).forEach(row=>{row.author_email_name=(row.user_id===currentUser?.id?(currentUser.email||'Akun saya').split('@')[0]:'Member Nitro');renderPost(row);});
  if(!data?.length)target.innerHTML='<p class="muted">Belum ada diskusi. Jadilah yang pertama!</p>';
